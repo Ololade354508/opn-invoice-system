@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+
+contract OPNInvoice {
+    address public owner;
+    
+    struct Invoice {
+        uint256 id;
+        address client;
+        string description;
+        uint256 amount;
+        uint256 dueDate;
+        bool isPaid;
+        uint256 timestamp;
+    }
+
+    mapping(uint256 => Invoice) public invoices;
+    mapping(address => uint256[]) public userInvoices;
+    uint256 public invoiceCount;
+
+    event InvoiceCreated(uint256 id, address client, uint256 amount);
+    event InvoicePaid(uint256 id);
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    // Create a new invoice
+    function createInvoice(
+        address _client,
+        string memory _description,
+        uint256 _amount,
+        uint256 _dueDate
+    ) public {
+        invoiceCount++;
+        
+        invoices[invoiceCount] = Invoice({
+            id: invoiceCount,
+            client: _client,
+            description: _description,
+            amount: _amount,
+            dueDate: _dueDate,
+            isPaid: false,
+            timestamp: block.timestamp
+        });
+
+        userInvoices[msg.sender].push(invoiceCount);
+        
+        emit InvoiceCreated(invoiceCount, _client, _amount);
+    }
+
+    // Mark invoice as paid
+    function payInvoice(uint256 _invoiceId) public {
+        Invoice storage invoice = invoices[_invoiceId];
+        require(!invoice.isPaid, "Invoice already paid");
+        require(msg.sender == invoice.client, "Only client can pay");
+
+        invoice.isPaid = true;
+        emit InvoicePaid(_invoiceId);
+    }
+
+    // Get all invoices created by the owner
+    function getMyInvoices() public view returns (uint256[] memory) {
+        return userInvoices[msg.sender];
+    }
+
+    // Get single invoice details
+    function getInvoice(uint256 _id) public view returns (Invoice memory) {
+        return invoices[_id];
+    }
+}
